@@ -1,6 +1,6 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import CryptoTable from '../components/explore/CryptoTable';
-import { mockCryptoData } from '../data/mockCryptoData';
+import api from '../api';
 import getStartedImg from '../assets/navigation-upsell.png';
 import searchIcon from '../assets/magnifying-glass.png';
 import getStartedGraphic from '../assets/nuxPopularAssets-5.svg';
@@ -28,8 +28,42 @@ export default function Explore() {
     if (ref.current) ref.current.scrollBy({ left: dir * 150, behavior: 'smooth' });
   };
 
+  const [cryptos, setCryptos] = useState([]);
+  const [topGainers, setTopGainers] = useState([]);
+  const [newListings, setNewListings] = useState([]);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [allRes, gainersRes, newRes] = await Promise.all([
+          api.get('/crypto'),
+          api.get('/crypto/gainers'),
+          api.get('/crypto/new')
+        ]);
+        
+        const mapData = (item) => ({
+          id: item._id,
+          name: item.name,
+          symbol: item.symbol,
+          price: item.price,
+          iconUrl: item.image,
+          change: item.change24h,
+          marketCap: item.price * 1000000,
+          volume: item.price * 100000,
+        });
+
+        setCryptos(allRes.data.map(mapData));
+        setTopGainers(gainersRes.data);
+        setNewListings(newRes.data);
+      } catch (err) {
+        console.error('Failed to fetch crypto data', err);
+      }
+    };
+    fetchData();
+  }, []);
+
   const filteredData = useMemo(() => {
-    let data = mockCryptoData;
+    let data = cryptos;
     if (activeTab === 'Gainers') {
       data = data.filter(a => a.change > 0).sort((a, b) => b.change - a.change);
     } else if (activeTab === 'Losers') {
@@ -40,7 +74,7 @@ export default function Explore() {
       data = data.filter(a => a.name.toLowerCase().includes(q) || a.symbol.toLowerCase().includes(q));
     }
     return data;
-  }, [searchQuery, activeTab]);
+  }, [searchQuery, activeTab, cryptos]);
 
   // High-fidelity chart path data (exact Coinbase SVG paths)
   const statCharts = [
@@ -284,27 +318,22 @@ export default function Explore() {
                   <p className="text-[12px] text-coinbase-gray font-medium">24hr change</p>
                 </div>
                 <div ref={moversRef} className="flex items-stretch gap-3 overflow-x-auto px-5 no-scrollbar pb-1">
-                  {[
-                    { symbol: 'PRCL', change: '36.49%', price: 'GHS 0.21', img: parclIcon, isNegative: false },
-                    { symbol: 'FAI', change: '29.51%', price: 'GHS 0.0146', img: faiIcon, isNegative: false },
-                    { symbol: 'FARM', change: '17.84%', price: 'GHS 152.24', img: farmIcon, isNegative: false },
-                    { symbol: 'LMTS', change: '16.90%', price: 'GHS 1.85', img: lmtsIcon, isNegative: false },
-                    { symbol: 'PERP', change: '15.08%', price: 'GHS 0.56', img: perpIcon, isNegative: false },
-                    { symbol: 'ALCX', change: '13.79%', price: 'GHS 70.03', img: alcxIcon, isNegative: false }
-                  ].map((mover, i) => (
-                    <div key={i} className="bg-[#F3F5F7] rounded-[14px] p-4 min-w-[130px] flex flex-col h-[145px] transition-transform hover:scale-[1.02] cursor-pointer group shadow-sm border border-transparent hover:border-blue-100">
+                  {topGainers.map((mover) => {
+                    const isNegative = mover.change24h < 0;
+                    return (
+                    <div key={mover._id} className="bg-[#F3F5F7] rounded-[14px] p-4 min-w-[130px] flex flex-col h-[145px] transition-transform hover:scale-[1.02] cursor-pointer group shadow-sm border border-transparent hover:border-blue-100">
                       <div className="w-9 h-9 bg-white rounded-full flex items-center justify-center mb-3 shadow-sm border border-gray-100 group-hover:scale-110 transition-transform overflow-hidden">
-                        <img src={mover.img} alt={mover.symbol} className="w-7 h-7 object-contain" />
+                        <img src={mover.image} alt={mover.symbol} className="w-7 h-7 object-contain" />
                       </div>
                       <div className="mt-auto">
                         <div className="text-[11px] font-bold text-coinbase-gray uppercase tracking-wider">{mover.symbol}</div>
-                        <div className={`text-[13px] font-bold ${mover.isNegative ? 'text-[#CF2030]' : 'text-[#098551]'} my-0.5 whitespace-nowrap`}>
-                          {mover.isNegative ? '↘' : '↗'} {mover.change}
+                        <div className={`text-[13px] font-bold ${isNegative ? 'text-[#CF2030]' : 'text-[#098551]'} my-0.5 whitespace-nowrap`}>
+                          {isNegative ? '↘' : '↗'} {Math.abs(mover.change24h)}%
                         </div>
-                        <div className="text-[11px] text-coinbase-gray font-medium">{mover.price}</div>
+                        <div className="text-[11px] text-coinbase-gray font-medium">GHS {mover.price}</div>
                       </div>
                     </div>
-                  ))}
+                  )})}
                 </div>
               </div>
 
@@ -318,19 +347,15 @@ export default function Explore() {
                   </div>
                 </div>
                 <div ref={newOnRef} className="flex items-stretch gap-3 overflow-x-auto px-5 no-scrollbar pb-1">
-                  {[
-                    { name: 'Hyperliquid', symbol: 'HYPE', date: 'Added Feb 5', img: hypeIcon },
-                    { name: 'Jupiter', symbol: 'JUPITER', date: 'Added Dec 9', img: jupiterIcon },
-                    { name: 'Lighter', symbol: 'LIGHTER', date: 'Added Jan 15', img: lighterIcon }
-                  ].map((listing, i) => (
-                    <div key={i} className="bg-[#F3F5F7] rounded-[14px] p-4 min-w-[130px] flex flex-col h-[145px] transition-all hover:bg-[#EAECEF] cursor-pointer shadow-sm border border-transparent hover:border-gray-200">
+                  {newListings.map((listing) => (
+                    <div key={listing._id} className="bg-[#F3F5F7] rounded-[14px] p-4 min-w-[130px] flex flex-col h-[145px] transition-all hover:bg-[#EAECEF] cursor-pointer shadow-sm border border-transparent hover:border-gray-200">
                       <div className="w-9 h-9 bg-white rounded-full flex items-center justify-center mb-3 shadow-sm border border-gray-100 overflow-hidden">
-                        <img src={listing.img} alt={listing.symbol} className="w-7 h-7 object-contain" />
+                        <img src={listing.image} alt={listing.symbol} className="w-7 h-7 object-contain" />
                       </div>
                       <div className="mt-auto">
                         <div className="text-[10px] font-bold text-coinbase-gray uppercase mb-0.5">{listing.symbol}</div>
                         <div className="text-[13px] font-bold text-coinbase-dark leading-tight mb-1">{listing.name}</div>
-                        <div className="text-[10px] text-coinbase-gray font-medium">{listing.date}</div>
+                        <div className="text-[10px] text-coinbase-gray font-medium">Recently added</div>
                       </div>
                     </div>
                   ))}

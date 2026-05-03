@@ -5,6 +5,13 @@ export default function AuthForm({
   subtitle,
   email, 
   setEmail, 
+  password,
+  setPassword,
+  name,
+  setName,
+  onSubmit,
+  error,
+  loading,
   buttonText, 
   showSocialButtons = true,
   showPasskeyButton = true,
@@ -21,8 +28,31 @@ export default function AuthForm({
         <p className="auth-subtitle">{subtitle}</p>
       )}
 
+      {/* Error Message */}
+      {error && (
+        <div style={{ color: 'red', marginBottom: '1rem', fontSize: '14px' }}>
+          {error}
+        </div>
+      )}
+
+      {/* Name Input (Only shown if setName is provided) */}
+      {setName && (
+        <div className="auth-field" style={{ marginBottom: '1rem' }}>
+          <label htmlFor="name" className="auth-label">Name</label>
+          <input
+            id="name"
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="auth-input"
+            placeholder="Your full name"
+            autoComplete="name"
+          />
+        </div>
+      )}
+
       {/* Email Input */}
-      <div className="auth-field">
+      <div className="auth-field" style={{ marginBottom: '1rem' }}>
         <label htmlFor="email" className="auth-label">Email</label>
         <input
           id="email"
@@ -35,9 +65,23 @@ export default function AuthForm({
         />
       </div>
 
+      {/* Password Input */}
+      <div className="auth-field" style={{ marginBottom: '1rem' }}>
+        <label htmlFor="password" className="auth-label">Password</label>
+        <input
+          id="password"
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className="auth-input"
+          placeholder="Your password"
+          autoComplete="current-password"
+        />
+      </div>
+
       {/* Continue Button */}
-      <button className="auth-continue-btn" type="button">
-        {buttonText}
+      <button className="auth-continue-btn" type="button" onClick={onSubmit} disabled={loading}>
+        {loading ? 'Processing...' : buttonText}
       </button>
 
       {/* Social Sign In */}

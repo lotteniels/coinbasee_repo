@@ -569,6 +569,9 @@ export default function Navbar() {
               <Link to="/learn" className="w-10 h-10 flex items-center justify-center rounded-full text-gray-700 bg-[rgba(240,243,250,0.8)] hover:bg-[#F0F3FA] transition-colors duration-200">
                 <img src={translatingicon} alt="Language" className="h-[18px] w-[18px]" />
               </Link>
+              <Link to="/dashboard" className="px-5 py-2.5 text-[14px] font-bold text-gray-900 bg-[rgba(240,243,250,0.8)] hover:bg-[#F0F3FA] rounded-full transition-colors duration-200">
+                Dashboard
+              </Link>
             </div>
 
             <div className="hidden md:flex items-center space-x-2 md:space-x-3">
